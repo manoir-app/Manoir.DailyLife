@@ -1,0 +1,67 @@
+apiVersion: manoir/v1
+kind: PluginManifest
+
+# This manifest is the authored source of truth. It must never be deleted.
+# It gets transformed by the external manoir-app/manoir-plugin-action into
+# Manoir.PluginCatalog/plugins/<pluginRoot>/<pluginCategory>/<pluginId>/plugin.yaml.
+#
+# Gaia installs this plugin with the minimum services (it cannot be uninstalled)
+# and routes "/" to its admin UI: it is the "Today" home of MaNoir.
+
+plugin:
+  pluginRoot: DailyLife
+  pluginCategory: Core
+  pluginId: daily-life
+  repoUrl: https://github.com/manoir-app/Manoir.DailyLife
+  displayName: Daily life
+  publisher: MaNoir
+  version: 0.1.0
+  minimumMaNoirVersion: 0.0.0
+
+catalog:
+  # This block only feeds a lightweight "announcedContributions" summary (kind + labels)
+  # in the generated catalog entry. It is NOT parsed by any .NET code. The real admin
+  # navigation contract lives in DailyLifePluginDescriptorProvider.cs; keep both in sync manually.
+  accessZones:
+    - id: daily-life.admin-ui
+      label:
+        en: Daily life
+        fr-FR: Vie quotidienne
+      description:
+        en: Access to the "Today" pages.
+        fr-FR: Accès aux pages « Aujourd'hui ».
+  contributions:
+    - id: daily-life.admin.pages
+      kind: AdminUiPage
+      label:
+        en: Today
+        fr-FR: Aujourd'hui
+      description:
+        en: The "Today" home pages.
+        fr-FR: Les pages d'accueil « Aujourd'hui ».
+      canCreateInstances: false
+      canInstallMultipleTimes: false
+      tags:
+        - daily-life
+      adminUi:
+        domains:
+          - today
+        accessZoneId: daily-life.admin-ui
+        requiredAccessLevel: Read
+        pages:
+          - category: Today
+            name: Home
+            relativePath: /home
+            labels:
+              en: Today
+              fr-FR: Aujourd'hui
+
+deployment:
+  group: daily-life
+  adminUi:
+    pathPrefix: /today
+    service: admin-ui
+    port: 8080
+  artifacts:
+    - kind: compose
+      path: deploy/docker-compose.yml

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MaNoir.DailyLife.Api\MaNoir.DailyLife.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MaNoir.Core.AdminUi.Hosting" Version="0.1.124" />
+  </ItemGroup>
+
+</Project>

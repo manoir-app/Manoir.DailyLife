@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/MaNoir.DailyLife.Api/MaNoir.DailyLife.Api.csproj" />
+    <Project Path="apps/MaNoir.DailyLife.AdminUi/MaNoir.DailyLife.AdminUi.csproj" />
+  </Folder>
+  <Folder Name="/packages/">
+    <Project Path="packages/MaNoir.DailyLife.Contracts/MaNoir.DailyLife.Contracts.csproj" />
+    <Project Path="packages/MaNoir.DailyLife/MaNoir.DailyLife.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MaNoir.DailyLife.UnitTests/MaNoir.DailyLife.UnitTests.csproj" />
+  </Folder>
+</Solution>
