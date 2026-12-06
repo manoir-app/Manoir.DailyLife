@@ -7,9 +7,12 @@ import {
   Card,
   DefaultAdminShell,
   DomainSwitcher,
+  InlineTabs,
   PageHeader,
   SettingsDomainButton,
   SidebarNav,
+  buildDomainSectionNavigation,
+  useAdminNavigationDomain,
   useAdminNavigationDomains,
 } from '@manoir-app/core-admin-ui-kit';
 import { getRouterBasePath } from './runtimeConfig';
@@ -70,17 +73,28 @@ function RoutedApp() {
     navigate(path);
   };
 
+  // The menu is the one of the domain, shared with the other modules; the local entry only stands in when the Core is unreachable.
+  const domainMenu = useAdminNavigationDomain(DAILYLIFE_DOMAIN_ID);
+  const domainNavigation = buildDomainSectionNavigation(domainMenu.sections, {
+    currentPath: toHref(location.pathname),
+    modulePathPrefix: basename === '/' ? '' : basename,
+    navigate,
+    iconFor: () => <Icon kind="today" />,
+  });
   const sidebarSections = [{
     id: 'sections',
-    items: [{
-      id: 'today',
-      label: 'Aujourd’hui',
-      icon: <Icon kind="today" />,
-      active: location.pathname === HOME_PATH,
-      href: toHref(HOME_PATH),
-      onClick: navigateInternally(HOME_PATH),
-    }],
+    items: domainNavigation.entries.length > 0
+      ? domainNavigation.entries
+      : [{
+          id: 'today',
+          label: 'Aujourd’hui',
+          icon: <Icon kind="today" />,
+          active: location.pathname === HOME_PATH,
+          href: toHref(HOME_PATH),
+          onClick: navigateInternally(HOME_PATH),
+        }],
   }];
+  const tabs = domainNavigation.tabs.map((tab) => ({ id: tab.id, label: tab.label, href: tab.href, onSelect: tab.onClick }));
 
   return (
     <DefaultAdminShell
@@ -119,6 +133,17 @@ function RoutedApp() {
       userLabel="Administrateur"
       userValue="Michael"
     >
+      {tabs.length > 1 ? (
+        <div className="dl-section-tabs">
+          <InlineTabs
+            aria-label="Sections"
+            items={tabs}
+            onValueChange={() => {}}
+            value={domainNavigation.tabs.find((tab) => tab.active)?.id ?? ''}
+            variant="pill"
+          />
+        </div>
+      ) : null}
       <Routes>
         <Route element={<Navigate replace to={HOME_PATH} />} path="/" />
         <Route element={<HomePage />} path={HOME_PATH} />
