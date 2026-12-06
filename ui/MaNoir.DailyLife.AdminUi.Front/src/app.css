@@ -99,3 +99,7 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.dl-section-tabs {
+  margin-bottom: var(--mn-s-6);
+}
