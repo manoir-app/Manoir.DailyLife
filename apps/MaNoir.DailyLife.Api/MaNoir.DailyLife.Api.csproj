@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\packages\MaNoir.DailyLife.Contracts\MaNoir.DailyLife.Contracts.csproj" />
+    <ProjectReference Include="..\..\packages\MaNoir.DailyLife\MaNoir.DailyLife.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MaNoir.Core" Version="0.1.124" />
+  </ItemGroup>
+
+</Project>
