@@ -9,7 +9,7 @@ public static class DailyLifeApiModule
 {
     public static void ConfigureBuilder(WebApplicationBuilder builder)
     {
-        builder.Services.AddSingleton<ITaskStore, MongoTaskStore>();
+        builder.Services.AddSingleton<ITaskStore, ActionItemTaskStore>();
         builder.Services.AddSingleton<TasksLogic>();
         builder.Services
             .AddControllers()
