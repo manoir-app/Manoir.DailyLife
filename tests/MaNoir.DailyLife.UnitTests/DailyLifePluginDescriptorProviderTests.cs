@@ -19,7 +19,7 @@ public sealed class DailyLifePluginDescriptorProviderTests
         ContributionDefinition contribution = descriptor.Contributions.Single();
         Assert.AreEqual(ContributionKind.AdminUiPage, contribution.Kind);
         CollectionAssert.AreEqual(new[] { "today" }, contribution.AdminUi.Domains.ToArray());
-        Assert.AreEqual("/home", contribution.AdminUi.Pages.Single().RelativePath);
+        CollectionAssert.AreEqual(new[] { "/home", "/lists" }, contribution.AdminUi.Pages.Select(page => page.RelativePath).ToArray());
     }
 
     [TestMethod]
@@ -37,7 +37,8 @@ public sealed class DailyLifePluginDescriptorProviderTests
         StringAssert.Contains(manifest, "- " + DailyLifePluginDescriptorProvider.DomainId);
         StringAssert.Contains(manifest, "id: " + DailyLifePluginDescriptorProvider.AdminUiAccessZoneId);
         StringAssert.Contains(manifest, "pathPrefix: /today");
-        StringAssert.Contains(manifest, "relativePath: /home");
+        foreach (string path in DailyLifePluginDescriptorProvider.Create("1.0.0").Contributions.Single().AdminUi.Pages.Select(page => page.RelativePath))
+            StringAssert.Contains(manifest, "relativePath: " + path);
     }
 
     private static string FindRepositoryFile(string fileName)

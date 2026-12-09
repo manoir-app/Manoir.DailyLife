@@ -53,6 +53,12 @@ catalog:
             labels:
               en: Today
               fr-FR: Aujourd'hui
+          - category: Today
+            name: Lists
+            relativePath: /lists
+            labels:
+              en: Lists
+              fr-FR: Listes
 
 deployment:
   group: daily-life

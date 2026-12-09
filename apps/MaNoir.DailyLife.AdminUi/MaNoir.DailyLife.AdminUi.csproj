@@ -5,12 +5,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\packages\MaNoir.DailyLife\MaNoir.DailyLife.csproj" />
+    <ProjectReference Include="..\MaNoir.DailyLife.Api\MaNoir.DailyLife.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaNoir.Core" Version="0.1.124" />
-    <PackageReference Include="MaNoir.Core.AdminUi.Hosting" Version="0.1.124" />
+    <PackageReference Include="MaNoir.Core.AdminUi.Hosting" Version="0.1.144" />
   </ItemGroup>
 
 </Project>

@@ -22,7 +22,7 @@ public static class DailyLifePluginDescriptorProvider
             Id = PluginId,
             Label = "DailyLife",
             Version = resolvedVersion,
-            Description = "The daily life of the household: what matters today.",
+            Description = "The daily life of the household: what matters today, with its tasks.",
             Publisher = "MaNoir",
             RepositoryUrl = RepositoryUrl,
             DependencyRepositoryUrls = [],
@@ -55,6 +55,7 @@ public static class DailyLifePluginDescriptorProvider
                         Pages =
                         [
                             Page("Today", "Home", "/home", "Today", "Aujourd'hui"),
+                            Page("Today", "Lists", "/lists", "Lists", "Listes"),
                         ]
                     }
                 }

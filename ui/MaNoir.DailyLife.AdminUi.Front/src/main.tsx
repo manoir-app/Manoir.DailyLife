@@ -4,11 +4,9 @@ import { BrowserRouter, Navigate, Route, Routes, UNSAFE_NavigationContext, useLo
 import { useContext } from 'react';
 import type * as React from 'react';
 import {
-  Card,
   DefaultAdminShell,
   DomainSwitcher,
   InlineTabs,
-  PageHeader,
   SettingsDomainButton,
   SidebarNav,
   buildDomainSectionNavigation,
@@ -18,6 +16,8 @@ import {
 import { getRouterBasePath } from './runtimeConfig';
 import { Icon, MoonIcon, SunIcon } from './icons';
 import { useShellPreferences } from './shellPreferences';
+import { ListsPage } from './tasks/ListsPage';
+import { TodayPage } from './tasks/TodayPage';
 import '@manoir-app/core-admin-ui-kit/styles.css';
 import './app.css';
 
@@ -27,34 +27,7 @@ const DAILYLIFE_DOMAIN_ID = 'today';
 // Paths are relative to the router basename (the public prefix, /today once deployed).
 // Keep them in sync with the relativePath values of manoir.plugin.yaml and DailyLifePluginDescriptorProvider.
 const HOME_PATH = '/home';
-
-const upcoming = [
-  { title: 'À faire aujourd’hui', detail: 'Vos tâches et rappels du jour apparaîtront ici.' },
-  { title: 'Rendez-vous', detail: 'Les rendez-vous et activités de la journée apparaîtront ici.' },
-  { title: 'Au programme de la maison', detail: 'Poubelles, ménage et autres événements récurrents apparaîtront ici.' },
-];
-
-function formatToday() {
-  const text = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function HomePage() {
-  return (
-    <div className="dl-page">
-      <PageHeader description={formatToday()} title="Aujourd’hui" variant="page" />
-
-      <section className="dl-card-grid" aria-label="Le programme du jour">
-        {upcoming.map((item) => (
-          <Card className="dl-card" key={item.title}>
-            <div className="dl-card-title">{item.title}</div>
-            <div className="dl-card-detail">{item.detail}</div>
-          </Card>
-        ))}
-      </section>
-    </div>
-  );
-}
+const LISTS_PATH = '/lists';
 
 function RoutedApp() {
   const location = useLocation();
@@ -146,7 +119,8 @@ function RoutedApp() {
       ) : null}
       <Routes>
         <Route element={<Navigate replace to={HOME_PATH} />} path="/" />
-        <Route element={<HomePage />} path={HOME_PATH} />
+        <Route element={<TodayPage />} path={HOME_PATH} />
+        <Route element={<ListsPage />} path={LISTS_PATH} />
         <Route element={<Navigate replace to={HOME_PATH} />} path="*" />
       </Routes>
     </DefaultAdminShell>
