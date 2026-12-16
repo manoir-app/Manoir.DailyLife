@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaNoir.Core.AdminUi.Hosting" Version="0.1.144" />
+    <PackageReference Include="MaNoir.Core.AdminUi.Hosting" Version="0.1.149" />
   </ItemGroup>
 
 </Project>
