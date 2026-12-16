@@ -10,5 +10,7 @@ services:
       MQTT_SERVICE_HOST: ${MQTT_SERVICE_HOST}
       MQTT_SERVICE_PORT: ${MQTT_SERVICE_PORT}
       MANOIR_LOCAL_LOCATION_ID: ${MANOIR_LOCAL_LOCATION_ID:-}
+      # Same key as the Core: DailyLife validates the Core user token locally.
+      HOMEAUTOMATION_AUTH_JWT_SIGNING_KEY: ${HOMEAUTOMATION_AUTH_JWT_SIGNING_KEY}
     # Do not set MANOIR_ADMINUI_PUBLIC_BASE_PATH here: Gaia injects it automatically
     # from manoir.plugin.yaml's deployment.adminUi.pathPrefix at deploy time.

@@ -75,6 +75,7 @@ const apiBaseUrl = (
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBaseUrl}/v1.0/dailylife${path}`, {
     ...init,
+    credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
