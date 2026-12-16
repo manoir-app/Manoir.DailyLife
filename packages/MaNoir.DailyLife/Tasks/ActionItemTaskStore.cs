@@ -16,7 +16,7 @@ namespace MaNoir.DailyLife.Tasks;
 /// </summary>
 /// <remarks>
 /// A list category is kept in the list type, and the source of a synchronised list in its first external reference.
-/// Only todos are tasks: calendar events are ignored. Private items are never shown, because this API has no user context yet.
+/// Only todos are tasks: calendar events are ignored. A private item is only visible to its owner, the caller being given by <see cref="ICurrentUser"/>.
 /// </remarks>
 public sealed class ActionItemTaskStore : ITaskStore
 {
@@ -25,23 +25,29 @@ public sealed class ActionItemTaskStore : ITaskStore
     public const string CompletedAtKey = "dailylife.completedAt";
 
     private readonly ActionItemLogic _logic;
+    private readonly ICurrentUser _currentUser;
 
-    public ActionItemTaskStore()
-        : this(new ActionItemLogic(ActionItemLogic.PublishToNats))
+    public ActionItemTaskStore(ICurrentUser currentUser)
+        : this(new ActionItemLogic(ActionItemLogic.PublishToNats), currentUser)
     {
     }
 
-    public ActionItemTaskStore(ActionItemLogic logic)
+    public ActionItemTaskStore(ActionItemLogic logic, ICurrentUser currentUser = null)
     {
         _logic = logic ?? throw new ArgumentNullException(nameof(logic));
+        _currentUser = currentUser ?? AnonymousUser.Instance;
     }
+
+    private bool CanSee(ActionList list) => ActionItemLogic.IsVisibleTo(list.OwnerUserId, list.PrivacyLevel, _currentUser.UserId);
+
+    private bool CanSee(ActionItem item) => ActionItemLogic.IsVisibleTo(item.OwnerUserId, item.PrivacyLevel, _currentUser.UserId);
 
     public async Task<List<TaskList>> GetListsAsync(CancellationToken cancellationToken = default)
     {
         await _logic.EnsureSystemListsAsync(cancellationToken);
         List<ActionList> lists = await _logic.GetListsAsync(null, cancellationToken);
         return lists
-            .Where(list => list.PrivacyLevel != ActionPrivacyLevel.Private)
+            .Where(CanSee)
             .Select(ToTaskList)
             .ToList();
     }
@@ -49,7 +55,7 @@ public sealed class ActionItemTaskStore : ITaskStore
     public async Task<TaskList> GetListAsync(string listId, CancellationToken cancellationToken = default)
     {
         ActionList list = await _logic.GetListAsync(listId, cancellationToken);
-        if (list == null || list.IsDeleted || list.PrivacyLevel == ActionPrivacyLevel.Private)
+        if (list == null || list.IsDeleted || !CanSee(list))
             return null;
 
         return ToTaskList(list);
@@ -75,9 +81,13 @@ public sealed class ActionItemTaskStore : ITaskStore
         await _logic.UpsertListAsync(actionList, cancellationToken);
     }
 
-    public Task<bool> DeleteListAsync(string listId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteListAsync(string listId, CancellationToken cancellationToken = default)
     {
-        return _logic.DeleteListAsync(listId, cancellationToken);
+        ActionList list = await _logic.GetListAsync(listId, cancellationToken);
+        if (list != null && !CanSee(list))
+            return false;
+
+        return await _logic.DeleteListAsync(listId, cancellationToken);
     }
 
     public async Task<List<TaskItem>> GetTasksAsync(string listId = null, CancellationToken cancellationToken = default)
@@ -89,7 +99,7 @@ public sealed class ActionItemTaskStore : ITaskStore
         }, cancellationToken);
 
         return items
-            .Where(item => item.PrivacyLevel != ActionPrivacyLevel.Private)
+            .Where(CanSee)
             .Select(ToTaskItem)
             .ToList();
     }
@@ -97,7 +107,7 @@ public sealed class ActionItemTaskStore : ITaskStore
     public async Task<TaskItem> GetTaskAsync(string taskId, CancellationToken cancellationToken = default)
     {
         ActionItem item = await _logic.GetItemAsync(taskId, cancellationToken);
-        if (item == null || item.Type != ActionItemType.Todo || item.PrivacyLevel == ActionPrivacyLevel.Private)
+        if (item == null || item.Type != ActionItemType.Todo || !CanSee(item))
             return null;
 
         return ToTaskItem(item);
@@ -141,9 +151,13 @@ public sealed class ActionItemTaskStore : ITaskStore
         await _logic.UpsertItemAsync(item, cancellationToken);
     }
 
-    public Task<bool> DeleteTaskAsync(string taskId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteTaskAsync(string taskId, CancellationToken cancellationToken = default)
     {
-        return _logic.DeleteItemAsync(taskId, cancellationToken);
+        ActionItem item = await _logic.GetItemAsync(taskId, cancellationToken);
+        if (item != null && !CanSee(item))
+            return false;
+
+        return await _logic.DeleteItemAsync(taskId, cancellationToken);
     }
 
     public static TaskList ToTaskList(ActionList list)

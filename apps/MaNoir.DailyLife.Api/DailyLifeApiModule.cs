@@ -9,8 +9,10 @@ public static class DailyLifeApiModule
 {
     public static void ConfigureBuilder(WebApplicationBuilder builder)
     {
-        builder.Services.AddSingleton<ITaskStore, ActionItemTaskStore>();
-        builder.Services.AddSingleton<TasksLogic>();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+        builder.Services.AddScoped<ITaskStore, ActionItemTaskStore>();
+        builder.Services.AddScoped<TasksLogic>();
         builder.Services
             .AddControllers()
             .AddApplicationPart(typeof(DailyLifeApiModule).Assembly);
@@ -27,6 +29,6 @@ public static class DailyLifeApiModule
             .GetAwaiter()
             .GetResult();
 
-        app.MapControllers();
+        app.MapControllers().RequireAuthorization();
     }
 }

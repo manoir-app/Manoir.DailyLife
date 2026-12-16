@@ -10,10 +10,12 @@ public static class Program
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
         builder.AddMaNoirAdminUiHosting();
+        builder.AddMaNoirDomainAuthentication();
         DailyLifeApiModule.ConfigureBuilder(builder);
 
         WebApplication app = builder.Build();
         app.UseMaNoirAdminUiHosting();
+        app.UseMaNoirDomainAuthentication();
         DailyLifeApiModule.ConfigureApplication(app);
 
         app.Run();
