@@ -129,6 +129,10 @@ public sealed class ActionItemTaskStore : ITaskStore
         item.Description = task.Notes;
         item.Status = task.Status == TaskStatuses.Completed ? ActionItemStatus.Done : ActionItemStatus.Todo;
         item.DueDate = ToDueDate(task.DueDate);
+        item.OwnerUserId = string.IsNullOrWhiteSpace(task.OwnerUserId) ? null : task.OwnerUserId.Trim();
+        item.PrivacyLevel = task.Private
+            ? ActionPrivacyLevel.Private
+            : item.PrivacyLevel == ActionPrivacyLevel.Private ? ActionPrivacyLevel.SharedWithUsers : item.PrivacyLevel;
         item.Origin = item.Origin ?? "dailylife";
 
         SetExtension(item, UrgentKey, task.Urgent ? "true" : null);
@@ -183,6 +187,8 @@ public sealed class ActionItemTaskStore : ITaskStore
             Notes = item.Description,
             Status = item.Status == ActionItemStatus.Done ? TaskStatuses.Completed : TaskStatuses.Open,
             Urgent = GetExtension(item, UrgentKey) == "true",
+            OwnerUserId = item.OwnerUserId,
+            Private = item.PrivacyLevel == ActionPrivacyLevel.Private,
             DueDate = item.DueDate.HasValue
                 ? DateOnly.FromDateTime(item.DueDate.Value.UtcDateTime).ToString(TaskOrdering.DateFormat, CultureInfo.InvariantCulture)
                 : null,
