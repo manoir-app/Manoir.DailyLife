@@ -16,14 +16,17 @@ public sealed class TasksLogic
     private readonly ITaskStore _store;
     private readonly TimeProvider _timeProvider;
 
-    public TasksLogic(ITaskStore store)
-        : this(store, TimeProvider.System)
+    private readonly ICurrentUser _currentUser;
+
+    public TasksLogic(ITaskStore store, ICurrentUser currentUser = null)
+        : this(store, TimeProvider.System, currentUser)
     {
     }
 
-    public TasksLogic(ITaskStore store, TimeProvider timeProvider)
+    public TasksLogic(ITaskStore store, TimeProvider timeProvider, ICurrentUser currentUser = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        _currentUser = currentUser ?? AnonymousUser.Instance;
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
@@ -138,9 +141,12 @@ public sealed class TasksLogic
         string title = CleanTitle(request?.Title);
         string dueDate = CleanDueDate(request.DueDate);
 
+        string ownerUserId = ResolveOwner(request);
         List<TaskItem> siblings = await _store.GetTasksAsync(listId, cancellationToken);
         TaskItem task = new TaskItem()
         {
+            OwnerUserId = ownerUserId,
+            Private = request.Private,
             Id = NewId(),
             ListId = listId,
             Title = title,
@@ -168,6 +174,12 @@ public sealed class TasksLogic
         if (request.ClearDueDate) task.DueDate = null;
         else if (request.DueDate != null) task.DueDate = CleanDueDate(request.DueDate);
 
+        if (request.ClearOwner) task.OwnerUserId = null;
+        else if (!string.IsNullOrWhiteSpace(request.OwnerUserId)) task.OwnerUserId = request.OwnerUserId.Trim();
+        if (request.Private.HasValue) task.Private = request.Private.Value;
+        if (task.Private && string.IsNullOrWhiteSpace(task.OwnerUserId))
+            throw new TaskValidationException("A private task needs an owner.");
+
         if (request.Completed.HasValue)
         {
             bool completed = request.Completed.Value;
@@ -192,6 +204,26 @@ public sealed class TasksLogic
     {
         if (!await _store.DeleteTaskAsync(taskId, cancellationToken))
             throw new TaskNotFoundException("The task does not exist.");
+    }
+
+    /// <summary>The caller owns what they create, unless it is for the household. A private task is always the caller's own.</summary>
+    private string ResolveOwner(CreateTaskRequest request)
+    {
+        if (request.Household && request.Private)
+            throw new TaskValidationException("A private task cannot belong to the household.");
+
+        string owner = request.Household ? null
+            : string.IsNullOrWhiteSpace(request.OwnerUserId) ? _currentUser.UserId : request.OwnerUserId.Trim();
+
+        if (request.Private)
+        {
+            if (string.IsNullOrWhiteSpace(_currentUser.UserId))
+                throw new TaskValidationException("A private task needs a signed-in user.");
+            if (!string.Equals(owner, _currentUser.UserId, StringComparison.OrdinalIgnoreCase))
+                throw new TaskValidationException("A private task can only belong to the caller.");
+        }
+
+        return string.IsNullOrWhiteSpace(owner) ? null : owner;
     }
 
     // --- Helpers -------------------------------------------------------------------------

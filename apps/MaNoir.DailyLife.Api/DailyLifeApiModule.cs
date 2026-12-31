@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MaNoir.Core.Contributions;
+using MaNoir.DailyLife.Calendar;
+using MaNoir.DailyLife.Changes;
 using MaNoir.DailyLife.Tasks;
 
 namespace MaNoir.DailyLife.Api;
@@ -13,6 +16,12 @@ public static class DailyLifeApiModule
         builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         builder.Services.AddScoped<ITaskStore, ActionItemTaskStore>();
         builder.Services.AddScoped<TasksLogic>();
+        builder.Services.AddScoped<ICalendarStore, ActionItemCalendarStore>();
+        builder.Services.AddScoped<CalendarLogic>();
+        builder.Services.AddSingleton(provider => new ActionItemChangeDispatcher(
+            provider.GetServices<IActionItemChangeHandler>(),
+            message => provider.GetService<ILoggerFactory>()?.CreateLogger<ActionItemChangeDispatcher>().LogWarning("{Message}", message)));
+        builder.Services.AddHostedService<ActionItemChangeSubscriber>();
         builder.Services
             .AddControllers()
             .AddApplicationPart(typeof(DailyLifeApiModule).Assembly);

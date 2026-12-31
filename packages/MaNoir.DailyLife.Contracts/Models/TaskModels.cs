@@ -73,6 +73,12 @@ public sealed class TaskItem
 
     public bool Urgent { get; set; }
 
+    /// <summary>The Core user the task belongs to, or null for the household.</summary>
+    public string OwnerUserId { get; set; }
+
+    /// <summary>A private task is only visible to its owner.</summary>
+    public bool Private { get; set; }
+
     /// <summary>The due date, as yyyy-MM-dd, or null.</summary>
     public string DueDate { get; set; }
 
@@ -162,6 +168,15 @@ public sealed class CreateTaskRequest
 
     /// <summary>yyyy-MM-dd, or null.</summary>
     public string DueDate { get; set; }
+
+    /// <summary>The owner of the task. Defaults to the caller, unless <see cref="Household"/> is set.</summary>
+    public string OwnerUserId { get; set; }
+
+    /// <summary>Creates a task that belongs to the household, with no owner.</summary>
+    public bool Household { get; set; }
+
+    /// <summary>Makes the task visible to its owner only. A private task cannot be a household task.</summary>
+    public bool Private { get; set; }
 }
 
 /// <summary>A partial update: only the fields that are present change.</summary>
@@ -179,4 +194,12 @@ public sealed class UpdateTaskRequest
     public string DueDate { get; set; }
 
     public bool ClearDueDate { get; set; }
+
+    /// <summary>Gives the task to another user.</summary>
+    public string OwnerUserId { get; set; }
+
+    /// <summary>Gives the task back to the household.</summary>
+    public bool ClearOwner { get; set; }
+
+    public bool? Private { get; set; }
 }
