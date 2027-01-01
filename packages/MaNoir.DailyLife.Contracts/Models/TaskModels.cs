@@ -79,6 +79,11 @@ public sealed class TaskItem
     /// <summary>A private task is only visible to its owner.</summary>
     public bool Private { get; set; }
 
+    /// <summary>When set, completing the task brings it back at its next date. It needs a due date.</summary>
+    public List<RecurrenceRule> Recurrence { get; set; } = [];
+
+    public List<ReminderRule> Reminders { get; set; } = [];
+
     /// <summary>The due date, as yyyy-MM-dd, or null.</summary>
     public string DueDate { get; set; }
 
@@ -177,6 +182,10 @@ public sealed class CreateTaskRequest
 
     /// <summary>Makes the task visible to its owner only. A private task cannot be a household task.</summary>
     public bool Private { get; set; }
+
+    public List<RecurrenceRule> Recurrence { get; set; }
+
+    public List<ReminderRule> Reminders { get; set; }
 }
 
 /// <summary>A partial update: only the fields that are present change.</summary>
@@ -202,4 +211,10 @@ public sealed class UpdateTaskRequest
     public bool ClearOwner { get; set; }
 
     public bool? Private { get; set; }
+
+    /// <summary>Replaces the rules when present. An empty list removes them.</summary>
+    public List<RecurrenceRule> Recurrence { get; set; }
+
+    /// <summary>Replaces the reminders when present. An empty list removes them.</summary>
+    public List<ReminderRule> Reminders { get; set; }
 }

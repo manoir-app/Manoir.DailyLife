@@ -1,4 +1,5 @@
 using MaNoir.DailyLife.Contracts.Models;
+using MaNoir.DailyLife.Scheduling;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -142,11 +143,16 @@ public sealed class TasksLogic
         string dueDate = CleanDueDate(request.DueDate);
 
         string ownerUserId = ResolveOwner(request);
+        List<RecurrenceRule> recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence);
+        List<ReminderRule> reminders = ScheduleValidation.CleanReminders(request.Reminders);
+        RequireDueDateForSchedule(dueDate, recurrence, reminders);
         List<TaskItem> siblings = await _store.GetTasksAsync(listId, cancellationToken);
         TaskItem task = new TaskItem()
         {
             OwnerUserId = ownerUserId,
             Private = request.Private,
+            Recurrence = recurrence,
+            Reminders = reminders,
             Id = NewId(),
             ListId = listId,
             Title = title,
@@ -170,6 +176,8 @@ public sealed class TasksLogic
 
         if (request.Title != null) task.Title = CleanTitle(request.Title);
         if (request.Notes != null) task.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        if (request.Recurrence != null) task.Recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence);
+        if (request.Reminders != null) task.Reminders = ScheduleValidation.CleanReminders(request.Reminders);
         if (request.Urgent.HasValue) task.Urgent = request.Urgent.Value;
         if (request.ClearDueDate) task.DueDate = null;
         else if (request.DueDate != null) task.DueDate = CleanDueDate(request.DueDate);
@@ -179,6 +187,7 @@ public sealed class TasksLogic
         if (request.Private.HasValue) task.Private = request.Private.Value;
         if (task.Private && string.IsNullOrWhiteSpace(task.OwnerUserId))
             throw new TaskValidationException("A private task needs an owner.");
+        RequireDueDateForSchedule(task.DueDate, task.Recurrence, task.Reminders);
 
         if (request.Completed.HasValue)
         {
@@ -204,6 +213,12 @@ public sealed class TasksLogic
     {
         if (!await _store.DeleteTaskAsync(taskId, cancellationToken))
             throw new TaskNotFoundException("The task does not exist.");
+    }
+
+    private static void RequireDueDateForSchedule(string dueDate, List<RecurrenceRule> recurrence, List<ReminderRule> reminders)
+    {
+        if (dueDate == null && (recurrence.Count > 0 || reminders.Count > 0))
+            throw new TaskValidationException("A task with a recurrence or a reminder needs a due date.");
     }
 
     /// <summary>The caller owns what they create, unless it is for the household. A private task is always the caller's own.</summary>

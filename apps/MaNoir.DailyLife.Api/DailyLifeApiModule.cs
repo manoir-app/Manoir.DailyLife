@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using MaNoir.Core.Contributions;
 using MaNoir.DailyLife.Calendar;
 using MaNoir.DailyLife.Changes;
+using MaNoir.DailyLife.Scheduling;
 using MaNoir.DailyLife.Tasks;
 
 namespace MaNoir.DailyLife.Api;
@@ -22,6 +23,11 @@ public static class DailyLifeApiModule
             provider.GetServices<IActionItemChangeHandler>(),
             message => provider.GetService<ILoggerFactory>()?.CreateLogger<ActionItemChangeDispatcher>().LogWarning("{Message}", message)));
         builder.Services.AddHostedService<ActionItemChangeSubscriber>();
+        builder.Services.AddScoped<IScheduleStore, ActionItemScheduleStore>();
+        builder.Services.AddScoped<ScheduleLogic>();
+        builder.Services.AddSingleton<IAutomationGateway, CoreAutomationGateway>();
+        builder.Services.AddScoped<EventLifecycleLogic>();
+        builder.Services.AddHostedService<ScheduleWorker>();
         builder.Services
             .AddControllers()
             .AddApplicationPart(typeof(DailyLifeApiModule).Assembly);
