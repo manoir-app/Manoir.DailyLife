@@ -94,6 +94,12 @@ public sealed class TaskItem
 
     public string ExternalUrl { get; set; }
 
+    /// <summary>What the source says about the task, for example "Bug · Priority 1 · Active". Read only.</summary>
+    public string Detail { get; set; }
+
+    /// <summary>The type of the task in its source, for example the work item type. Read only.</summary>
+    public string ExternalType { get; set; }
+
     public DateTimeOffset? CompletedAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

@@ -1,3 +1,4 @@
+using MaNoir.DailyLife.Connectors;
 using MaNoir.DailyLife.Contracts.Models;
 using MaNoir.DailyLife.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -76,6 +77,10 @@ public sealed class TasksController(TasksLogic tasks) : ControllerBase
         catch (TaskValidationException ex)
         {
             return Problem(ex.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (ConnectorException ex)
+        {
+            return Problem(ex.Message, statusCode: StatusCodes.Status502BadGateway);
         }
     }
 }
