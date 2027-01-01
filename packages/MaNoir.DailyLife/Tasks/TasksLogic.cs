@@ -1,3 +1,4 @@
+using MaNoir.DailyLife.Connectors;
 using MaNoir.DailyLife.Contracts.Models;
 using MaNoir.DailyLife.Scheduling;
 using System;
@@ -18,14 +19,16 @@ public sealed class TasksLogic
     private readonly TimeProvider _timeProvider;
 
     private readonly ICurrentUser _currentUser;
+    private readonly ITaskSourceSync _sync;
 
-    public TasksLogic(ITaskStore store, ICurrentUser currentUser = null)
-        : this(store, TimeProvider.System, currentUser)
+    public TasksLogic(ITaskStore store, ICurrentUser currentUser = null, ITaskSourceSync sync = null)
+        : this(store, TimeProvider.System, currentUser, sync)
     {
     }
 
-    public TasksLogic(ITaskStore store, TimeProvider timeProvider, ICurrentUser currentUser = null)
+    public TasksLogic(ITaskStore store, TimeProvider timeProvider, ICurrentUser currentUser = null, ITaskSourceSync sync = null)
     {
+        _sync = sync;
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _currentUser = currentUser ?? AnonymousUser.Instance;
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -142,6 +145,9 @@ public sealed class TasksLogic
         string title = CleanTitle(request?.Title);
         string dueDate = CleanDueDate(request.DueDate);
 
+        if (list.Source != TaskSources.Local)
+            return await CreateSynchronisedTaskAsync(list, request, title, dueDate, cancellationToken);
+
         string ownerUserId = ResolveOwner(request);
         List<RecurrenceRule> recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence);
         List<ReminderRule> reminders = ScheduleValidation.CleanReminders(request.Reminders);
@@ -168,11 +174,31 @@ public sealed class TasksLogic
         return ToView(task, list, Today);
     }
 
+    /// <summary>A task of a synchronised list is created in its source, which then gives it back. Only Home Assistant accepts it.</summary>
+    private async Task<TaskView> CreateSynchronisedTaskAsync(TaskList list, CreateTaskRequest request, string title, string dueDate, CancellationToken cancellationToken)
+    {
+        if (_sync == null)
+            throw new TaskValidationException("This list is synchronised with another service and cannot receive tasks here.");
+
+        string notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        TaskItem created = await _sync.PushCreateAsync(list, title, notes, ParseDay(dueDate), cancellationToken);
+        if (request.Urgent && !created.Urgent)
+        {
+            created.Urgent = true;
+            await _store.SaveTaskAsync(created, cancellationToken);
+        }
+
+        return ToView(created, list, Today);
+    }
+
+    private static DateOnly? ParseDay(string date) => TaskOrdering.TryParseDate(date, out DateOnly day) ? day : null;
+
     public async Task<TaskView> UpdateTaskAsync(string taskId, UpdateTaskRequest request, CancellationToken cancellationToken = default)
     {
         TaskItem task = await _store.GetTaskAsync(taskId, cancellationToken) ?? throw new TaskNotFoundException("The task does not exist.");
         TaskList list = await RequireListAsync(task.ListId, cancellationToken);
         ArgumentNullException.ThrowIfNull(request);
+        bool wasCompleted = task.Status == TaskStatuses.Completed;
 
         if (request.Title != null) task.Title = CleanTitle(request.Title);
         if (request.Notes != null) task.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
@@ -204,6 +230,21 @@ public sealed class TasksLogic
             }
         }
 
+        // What is not kept in the source (urgency, order, recurrence...) stays in DailyLife. The rest goes to the source first.
+        if (list.Source != TaskSources.Local)
+        {
+            bool? completed = request.Completed.HasValue && request.Completed.Value != wasCompleted ? request.Completed : null;
+            bool dueSet = request.ClearDueDate || request.DueDate != null;
+            if (completed.HasValue || request.Title != null || request.Notes != null || dueSet)
+            {
+                if (_sync == null)
+                    throw new TaskValidationException("This list is synchronised with another service and cannot be changed here.");
+
+                await _sync.PushUpdateAsync(list, task,
+                    new TaskChange(completed, request.Title != null ? task.Title : null, request.Notes != null, task.Notes, dueSet, ParseDay(task.DueDate)), cancellationToken);
+            }
+        }
+
         task.UpdatedAt = Now;
         await _store.SaveTaskAsync(task, cancellationToken);
         return ToView(task, list, Today);
@@ -211,6 +252,16 @@ public sealed class TasksLogic
 
     public async Task DeleteTaskAsync(string taskId, CancellationToken cancellationToken = default)
     {
+        TaskItem existing = await _store.GetTaskAsync(taskId, cancellationToken);
+        TaskList list = existing == null ? null : await _store.GetListAsync(existing.ListId, cancellationToken);
+        if (list != null && list.Source != TaskSources.Local)
+        {
+            if (_sync == null)
+                throw new TaskValidationException("This list is synchronised with another service and cannot be changed here.");
+
+            await _sync.PushDeleteAsync(list, existing, cancellationToken);
+        }
+
         if (!await _store.DeleteTaskAsync(taskId, cancellationToken))
             throw new TaskNotFoundException("The task does not exist.");
     }

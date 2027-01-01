@@ -24,6 +24,8 @@ public sealed class ActionItemTaskStore : ITaskStore
     public const string UrgentKey = "dailylife.urgent";
     public const string PositionKey = "dailylife.position";
     public const string CompletedAtKey = "dailylife.completedAt";
+    public const string DetailKey = "dailylife.detail";
+    public const string ExternalTypeKey = "dailylife.externalType";
 
     private readonly ActionItemLogic _logic;
     private readonly ICurrentUser _currentUser;
@@ -75,9 +77,11 @@ public sealed class ActionItemTaskStore : ITaskStore
         actionList.Label = list.Name;
         actionList.ListType = list.Category;
         actionList.IsDeleted = false;
-        actionList.ExternalRefs = list.Source == TaskSources.Local
-            ? []
-            : [new ActionExternalRef() { ServiceId = list.Source }];
+        // A synchronised list keeps the reference that tells which list of the source it is.
+        if (list.Source == TaskSources.Local)
+            actionList.ExternalRefs = [];
+        else if (actionList.ExternalRefs?.FirstOrDefault()?.ServiceId != list.Source)
+            actionList.ExternalRefs = [new ActionExternalRef() { ServiceId = list.Source }];
 
         await _logic.UpsertListAsync(actionList, cancellationToken);
     }
@@ -200,6 +204,8 @@ public sealed class ActionItemTaskStore : ITaskStore
             Position = int.TryParse(GetExtension(item, PositionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out int position) ? position : 0,
             ExternalId = externalRef?.ItemId,
             ExternalUrl = externalRef?.Url,
+            Detail = GetExtension(item, DetailKey),
+            ExternalType = GetExtension(item, ExternalTypeKey),
             CompletedAt = DateTimeOffset.TryParse(GetExtension(item, CompletedAtKey), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTimeOffset completedAt)
                 ? completedAt
                 : null,

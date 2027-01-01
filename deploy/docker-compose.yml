@@ -12,5 +12,10 @@ services:
       MANOIR_LOCAL_LOCATION_ID: ${MANOIR_LOCAL_LOCATION_ID:-}
       # Same key as the Core: DailyLife validates the Core user token locally.
       HOMEAUTOMATION_AUTH_JWT_SIGNING_KEY: ${HOMEAUTOMATION_AUTH_JWT_SIGNING_KEY}
+      # Encrypts the tokens of Home Assistant and Azure DevOps (Core shared secrets). The salt is base64, 16 bytes or more.
+      HOMEAUTOMATION_APIKEY: ${HOMEAUTOMATION_APIKEY}
+      HOMEAUTOMATION_SECRETS_SALT: ${HOMEAUTOMATION_SECRETS_SALT}
+      # Minutes between two synchronisations of the sources (0 turns it off).
+      DAILYLIFE_SYNC_INTERVAL_MINUTES: ${DAILYLIFE_SYNC_INTERVAL_MINUTES:-10}
     # Do not set MANOIR_ADMINUI_PUBLIC_BASE_PATH here: Gaia injects it automatically
     # from manoir.plugin.yaml's deployment.adminUi.pathPrefix at deploy time.
