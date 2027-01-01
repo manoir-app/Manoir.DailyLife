@@ -25,6 +25,8 @@ public static class DailyLifeApiModule
         builder.Services.AddHostedService<ActionItemChangeSubscriber>();
         builder.Services.AddScoped<IScheduleStore, ActionItemScheduleStore>();
         builder.Services.AddScoped<ScheduleLogic>();
+        builder.Services.AddSingleton<IAutomationGateway, CoreAutomationGateway>();
+        builder.Services.AddScoped<EventLifecycleLogic>();
         builder.Services.AddHostedService<ScheduleWorker>();
         builder.Services
             .AddControllers()

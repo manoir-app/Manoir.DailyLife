@@ -15,8 +15,12 @@ internal sealed class InMemoryScheduleStore : IScheduleStore
 
     public Task<List<ActionItem>> GetScheduledItemsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(Items
-            .Where(item => item.Extensions.ContainsKey(ScheduleExtensions.RecurrenceKey) || item.Extensions.ContainsKey(ScheduleExtensions.RemindersKey))
+            .Where(item => item.Extensions.ContainsKey(ScheduleExtensions.RecurrenceKey) || item.Extensions.ContainsKey(ScheduleExtensions.RemindersKey)
+                || item.Extensions.ContainsKey(MaNoir.DailyLife.Calendar.EventExtensions.AutoActivateKey))
             .ToList());
+
+    public Task<ActionItem> GetItemAsync(string itemId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Items.FirstOrDefault(item => item.Id == itemId));
 
     public Task SaveAsync(ActionItem item, CancellationToken cancellationToken = default)
     {

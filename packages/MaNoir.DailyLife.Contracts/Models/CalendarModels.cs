@@ -31,6 +31,13 @@ public sealed class CalendarEvent
 
     public List<ReminderRule> Reminders { get; set; } = [];
 
+    /// <summary>One of <see cref="EventStatuses"/>.</summary>
+    public string Status { get; set; } = EventStatuses.Planned;
+
+    public List<EventParticipant> Participants { get; set; } = [];
+
+    public EventAutomation Automation { get; set; } = new EventAutomation();
+
     public string ExternalId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -61,6 +68,10 @@ public sealed class CreateCalendarEventRequest
     public List<RecurrenceRule> Recurrence { get; set; }
 
     public List<ReminderRule> Reminders { get; set; }
+
+    public List<EventParticipant> Participants { get; set; }
+
+    public EventAutomation Automation { get; set; }
 }
 
 /// <summary>A partial update: only the fields that are present change.</summary>
@@ -87,6 +98,12 @@ public sealed class UpdateCalendarEventRequest
 
     /// <summary>Replaces the reminders when present. An empty list removes them.</summary>
     public List<ReminderRule> Reminders { get; set; }
+
+    /// <summary>Replaces the participants when present. An empty list removes them.</summary>
+    public List<EventParticipant> Participants { get; set; }
+
+    /// <summary>Replaces the automation when present.</summary>
+    public EventAutomation Automation { get; set; }
 }
 
 /// <summary>The events of a day or of a period, in chronological order.</summary>
@@ -97,4 +114,37 @@ public sealed class CalendarAgenda
     public string To { get; set; }
 
     public List<CalendarEvent> Events { get; set; } = [];
+}
+
+/// <summary>The progress of an event: planned, then in progress between its start and its end, then done.</summary>
+public static class EventStatuses
+{
+    public const string Planned = "planned";
+    public const string InProgress = "in_progress";
+    public const string Done = "done";
+}
+
+/// <summary>Someone who takes part in an event: a Core user, or a guest known by name or email.</summary>
+public sealed class EventParticipant
+{
+    /// <summary>The Core user id. Empty for a guest.</summary>
+    public string UserId { get; set; }
+
+    public string GuestName { get; set; }
+
+    public string GuestEmail { get; set; }
+
+    /// <summary>When true, the presence of this person follows the event: present at home when it starts, away when it ends.</summary>
+    public bool UpdatePresence { get; set; }
+}
+
+/// <summary>What the house does when an event starts and ends. The scenarios belong to the home automation domain.</summary>
+public sealed class EventAutomation
+{
+    public string ScenarioOnStart { get; set; }
+
+    public string ScenarioOnEnd { get; set; }
+
+    /// <summary>When true, the event starts and ends by itself at its start and end times.</summary>
+    public bool AutoActivate { get; set; }
 }

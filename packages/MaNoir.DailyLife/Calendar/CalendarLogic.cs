@@ -98,6 +98,8 @@ public sealed class CalendarLogic
             Private = request.Private,
             Recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence),
             Reminders = ScheduleValidation.CleanReminders(request.Reminders),
+            Participants = CleanParticipants(request.Participants),
+            Automation = CleanAutomation(request.Automation),
             CreatedAt = Now,
             UpdatedAt = Now
         };
@@ -118,6 +120,8 @@ public sealed class CalendarLogic
         if (request.Private.HasValue) calendarEvent.Private = request.Private.Value;
         if (request.Recurrence != null) calendarEvent.Recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence);
         if (request.Reminders != null) calendarEvent.Reminders = ScheduleValidation.CleanReminders(request.Reminders);
+        if (request.Participants != null) calendarEvent.Participants = CleanParticipants(request.Participants);
+        if (request.Automation != null) calendarEvent.Automation = CleanAutomation(request.Automation);
         if (calendarEvent.Private && string.IsNullOrWhiteSpace(calendarEvent.OwnerUserId))
             throw new TaskValidationException("A private event needs an owner.");
 
@@ -216,6 +220,44 @@ public sealed class CalendarLogic
             throw new TaskValidationException("A date must be yyyy-MM-dd.");
         return date;
     }
+
+    public const int MaxParticipants = 50;
+
+    private static List<EventParticipant> CleanParticipants(IEnumerable<EventParticipant> participants)
+    {
+        List<EventParticipant> list = (participants ?? []).ToList();
+        if (list.Count > MaxParticipants)
+            throw new TaskValidationException("There are too many participants.");
+
+        List<EventParticipant> cleaned = [];
+        foreach (EventParticipant participant in list)
+        {
+            string key = participant == null ? null : EventExtensions.KeyOf(participant);
+            if (key == null)
+                throw new TaskValidationException("A participant needs a user, or a guest name or email.");
+            if (!string.IsNullOrWhiteSpace(participant.GuestEmail) && !participant.GuestEmail.Contains('@'))
+                throw new TaskValidationException("The email of a guest is not valid.");
+            if (cleaned.Any(other => EventExtensions.KeyOf(other) == key))
+                continue;
+
+            cleaned.Add(new EventParticipant()
+            {
+                UserId = participant.UserId?.Trim(),
+                GuestName = participant.GuestName?.Trim(),
+                GuestEmail = participant.GuestEmail?.Trim(),
+                UpdatePresence = participant.UpdatePresence
+            });
+        }
+
+        return cleaned;
+    }
+
+    private static EventAutomation CleanAutomation(EventAutomation automation) => new()
+    {
+        ScenarioOnStart = string.IsNullOrWhiteSpace(automation?.ScenarioOnStart) ? null : automation.ScenarioOnStart.Trim(),
+        ScenarioOnEnd = string.IsNullOrWhiteSpace(automation?.ScenarioOnEnd) ? null : automation.ScenarioOnEnd.Trim(),
+        AutoActivate = automation?.AutoActivate == true
+    };
 
     private static string CleanTitle(string title)
     {

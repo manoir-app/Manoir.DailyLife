@@ -27,9 +27,14 @@ public sealed class ActionItemScheduleStore : IScheduleStore
         List<ActionItem> items = await _logic.QueryItemsAsync(new ActionItemQuery(), cancellationToken);
         return items
             .Where(item => item.Extensions != null
-                && (item.Extensions.ContainsKey(ScheduleExtensions.RecurrenceKey) || item.Extensions.ContainsKey(ScheduleExtensions.RemindersKey)))
+                && (item.Extensions.ContainsKey(ScheduleExtensions.RecurrenceKey)
+                    || item.Extensions.ContainsKey(ScheduleExtensions.RemindersKey)
+                    || item.Extensions.ContainsKey(Calendar.EventExtensions.AutoActivateKey)))
             .ToList();
     }
+
+    public Task<ActionItem> GetItemAsync(string itemId, CancellationToken cancellationToken = default)
+        => _logic.GetItemAsync(itemId, cancellationToken);
 
     public Task SaveAsync(ActionItem item, CancellationToken cancellationToken = default)
         => _logic.UpsertItemAsync(item, cancellationToken);

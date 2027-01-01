@@ -84,6 +84,9 @@ public sealed class ActionItemCalendarStore : ICalendarStore
             ? ActionPrivacyLevel.Private
             : item.PrivacyLevel == ActionPrivacyLevel.Private ? ActionPrivacyLevel.SharedWithUsers : item.PrivacyLevel;
         item.Origin = item.Origin ?? "dailylife";
+        item.Status = EventExtensions.ToItemStatus(calendarEvent.Status);
+        EventExtensions.SetParticipants(item, calendarEvent.Participants);
+        EventExtensions.SetAutomation(item, calendarEvent.Automation);
         ScheduleExtensions.SetRecurrence(item, calendarEvent.Recurrence);
         ScheduleExtensions.SetReminders(item, calendarEvent.Reminders);
 
@@ -117,6 +120,9 @@ public sealed class ActionItemCalendarStore : ICalendarStore
             Private = item.PrivacyLevel == ActionPrivacyLevel.Private,
             Recurrence = ScheduleExtensions.GetRecurrence(item),
             Reminders = ScheduleExtensions.GetReminders(item),
+            Status = EventExtensions.StatusOf(item),
+            Participants = EventExtensions.GetParticipants(item),
+            Automation = EventExtensions.GetAutomation(item),
             ExternalId = item.ExternalRefs?.FirstOrDefault()?.ItemId,
             CreatedAt = item.CreatedAt,
             UpdatedAt = item.UpdatedAt

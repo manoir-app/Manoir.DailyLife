@@ -1,3 +1,4 @@
+using MaNoir.DailyLife.Calendar;
 using MaNoir.DailyLife.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,10 +30,12 @@ public sealed class ScheduleWorker(IServiceScopeFactory scopes, ILogger<Schedule
         {
             using IServiceScope scope = scopes.CreateScope();
             ScheduleLogic schedule = scope.ServiceProvider.GetRequiredService<ScheduleLogic>();
+            // Events that are over are ended before they are moved on to their next date, so that their end is not lost.
+            int automatic = await scope.ServiceProvider.GetRequiredService<EventLifecycleLogic>().RunAutomaticEventsAsync(cancellationToken);
             int rolled = await schedule.RollRecurrencesAsync(cancellationToken);
             int created = await schedule.FireRemindersAsync(cancellationToken);
-            if (rolled > 0 || created > 0)
-                logger.LogInformation("{Rolled} recurring items moved on, {Created} reminder tasks created", rolled, created);
+            if (automatic > 0 || rolled > 0 || created > 0)
+                logger.LogInformation("{Automatic} event starts or ends, {Rolled} recurring items moved on, {Created} reminder tasks created", automatic, rolled, created);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
