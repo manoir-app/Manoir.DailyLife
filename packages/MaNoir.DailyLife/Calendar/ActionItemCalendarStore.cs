@@ -1,6 +1,7 @@
 using MaNoir.Core.ActionItems;
 using MaNoir.Core.Contracts.Models.ActionItems;
 using MaNoir.DailyLife.Contracts.Models;
+using MaNoir.DailyLife.Scheduling;
 using MaNoir.DailyLife.Tasks;
 using System;
 using System.Collections.Generic;
@@ -83,6 +84,8 @@ public sealed class ActionItemCalendarStore : ICalendarStore
             ? ActionPrivacyLevel.Private
             : item.PrivacyLevel == ActionPrivacyLevel.Private ? ActionPrivacyLevel.SharedWithUsers : item.PrivacyLevel;
         item.Origin = item.Origin ?? "dailylife";
+        ScheduleExtensions.SetRecurrence(item, calendarEvent.Recurrence);
+        ScheduleExtensions.SetReminders(item, calendarEvent.Reminders);
 
         await _logic.UpsertItemAsync(item, cancellationToken);
     }
@@ -112,6 +115,8 @@ public sealed class ActionItemCalendarStore : ICalendarStore
             End = start + duration,
             OwnerUserId = item.OwnerUserId,
             Private = item.PrivacyLevel == ActionPrivacyLevel.Private,
+            Recurrence = ScheduleExtensions.GetRecurrence(item),
+            Reminders = ScheduleExtensions.GetReminders(item),
             ExternalId = item.ExternalRefs?.FirstOrDefault()?.ItemId,
             CreatedAt = item.CreatedAt,
             UpdatedAt = item.UpdatedAt

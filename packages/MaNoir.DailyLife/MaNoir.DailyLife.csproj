@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Cronos" Version="0.7.1" />
     <PackageReference Include="MaNoir.Core" Version="0.1.144" />
     <PackageReference Include="MaNoir.Core.Contracts" Version="0.1.144" />
   </ItemGroup>

@@ -1,6 +1,7 @@
 using MaNoir.Core.ActionItems;
 using MaNoir.Core.Contracts.Models.ActionItems;
 using MaNoir.DailyLife.Contracts.Models;
+using MaNoir.DailyLife.Scheduling;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -135,6 +136,8 @@ public sealed class ActionItemTaskStore : ITaskStore
             : item.PrivacyLevel == ActionPrivacyLevel.Private ? ActionPrivacyLevel.SharedWithUsers : item.PrivacyLevel;
         item.Origin = item.Origin ?? "dailylife";
 
+        ScheduleExtensions.SetRecurrence(item, task.Recurrence);
+        ScheduleExtensions.SetReminders(item, task.Reminders);
         SetExtension(item, UrgentKey, task.Urgent ? "true" : null);
         SetExtension(item, PositionKey, task.Position.ToString(CultureInfo.InvariantCulture));
         SetExtension(item, CompletedAtKey, task.CompletedAt?.ToString("O", CultureInfo.InvariantCulture));
@@ -189,6 +192,8 @@ public sealed class ActionItemTaskStore : ITaskStore
             Urgent = GetExtension(item, UrgentKey) == "true",
             OwnerUserId = item.OwnerUserId,
             Private = item.PrivacyLevel == ActionPrivacyLevel.Private,
+            Recurrence = ScheduleExtensions.GetRecurrence(item),
+            Reminders = ScheduleExtensions.GetReminders(item),
             DueDate = item.DueDate.HasValue
                 ? DateOnly.FromDateTime(item.DueDate.Value.UtcDateTime).ToString(TaskOrdering.DateFormat, CultureInfo.InvariantCulture)
                 : null,

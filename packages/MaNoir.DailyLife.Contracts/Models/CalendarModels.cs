@@ -26,6 +26,11 @@ public sealed class CalendarEvent
 
     public bool Private { get; set; }
 
+    /// <summary>When set, the event comes back after it has taken place.</summary>
+    public List<RecurrenceRule> Recurrence { get; set; } = [];
+
+    public List<ReminderRule> Reminders { get; set; } = [];
+
     public string ExternalId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -52,6 +57,10 @@ public sealed class CreateCalendarEventRequest
     public bool Household { get; set; }
 
     public bool Private { get; set; }
+
+    public List<RecurrenceRule> Recurrence { get; set; }
+
+    public List<ReminderRule> Reminders { get; set; }
 }
 
 /// <summary>A partial update: only the fields that are present change.</summary>
@@ -72,6 +81,12 @@ public sealed class UpdateCalendarEventRequest
     public bool ClearOwner { get; set; }
 
     public bool? Private { get; set; }
+
+    /// <summary>Replaces the rules when present. An empty list removes them.</summary>
+    public List<RecurrenceRule> Recurrence { get; set; }
+
+    /// <summary>Replaces the reminders when present. An empty list removes them.</summary>
+    public List<ReminderRule> Reminders { get; set; }
 }
 
 /// <summary>The events of a day or of a period, in chronological order.</summary>

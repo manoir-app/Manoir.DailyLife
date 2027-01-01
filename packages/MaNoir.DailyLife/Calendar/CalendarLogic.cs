@@ -1,4 +1,5 @@
 using MaNoir.DailyLife.Contracts.Models;
+using MaNoir.DailyLife.Scheduling;
 using MaNoir.DailyLife.Tasks;
 using System;
 using System.Collections.Generic;
@@ -95,6 +96,8 @@ public sealed class CalendarLogic
             End = end,
             OwnerUserId = owner,
             Private = request.Private,
+            Recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence),
+            Reminders = ScheduleValidation.CleanReminders(request.Reminders),
             CreatedAt = Now,
             UpdatedAt = Now
         };
@@ -113,6 +116,8 @@ public sealed class CalendarLogic
         if (request.ClearOwner) calendarEvent.OwnerUserId = null;
         else if (!string.IsNullOrWhiteSpace(request.OwnerUserId)) calendarEvent.OwnerUserId = request.OwnerUserId.Trim();
         if (request.Private.HasValue) calendarEvent.Private = request.Private.Value;
+        if (request.Recurrence != null) calendarEvent.Recurrence = ScheduleValidation.CleanRecurrence(request.Recurrence);
+        if (request.Reminders != null) calendarEvent.Reminders = ScheduleValidation.CleanReminders(request.Reminders);
         if (calendarEvent.Private && string.IsNullOrWhiteSpace(calendarEvent.OwnerUserId))
             throw new TaskValidationException("A private event needs an owner.");
 
